@@ -1,0 +1,112 @@
+<?php
+
+namespace Paymenter\Extensions\Others\BloxentStatus;
+
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Paymenter\Extensions\Others\BloxentStatus\Models\Day;
+use Paymenter\Extensions\Others\BloxentStatus\Models\Event;
+use Paymenter\Extensions\Others\BloxentStatus\Models\Part;
+
+/** Looks at every part once a minute, all at the same time. */
+class Probe
+{
+    private const int SECONDS = 8;
+
+    public static function run(): int
+    {
+        $parts = Part::where('is_on', true)->whereIn('kind', ['http', 'tcp'])->whereNotNull('target')->get();
+        $seen = self::web($parts->where('kind', 'http')) + self::ports($parts->where('kind', 'tcp'));
+        foreach ($parts as $part) {
+            self::note($part, ...$seen[$part->id]);
+        }
+
+        return $parts->count();
+    }
+
+    /** @return array<int, array{bool, ?int, ?string}> part => works, milliseconds, what went wrong */
+    private static function web(Collection $parts): array
+    {
+        $out = [];
+        foreach ($parts->chunk(20) as $some) {
+            $times = [];
+            $said = Http::pool(fn (Pool $pool): array => $some->map(fn (Part $part) => $pool->as((string) $part->id)->withUserAgent('Bloxent Status')->connectTimeout(5)->timeout(self::SECONDS)
+                ->withOptions(['on_stats' => function ($stats) use (&$times, $part): void {
+                    $times[$part->id] = ($times[$part->id] ?? 0) + (int) round($stats->getTransferTime() * 1000);
+                }])->get($part->target))->all());
+            foreach ($some as $part) {
+                $one = $said[(string) $part->id] ?? null;
+                $why = match (true) {
+                    ! $one instanceof Response => 'No answer',
+                    $one->status() >= 400 => 'Answers with '.$one->status(),
+                    $part->word && ! str_contains($one->body(), $part->word) => 'Without the words you gave',
+                    default => null,
+                };
+                $out[$part->id] = [$why === null, $times[$part->id] ?? null, $why];
+            }
+        }
+
+        return $out;
+    }
+
+    private static function ports(Collection $parts): array
+    {
+        $out = $open = [];
+        $start = hrtime(true);
+        foreach ($parts as $part) {
+            $line = @stream_socket_client("tcp://$part->target", $code, $text, 5, STREAM_CLIENT_CONNECT | STREAM_CLIENT_ASYNC_CONNECT);
+            $line ? $open[$part->id] = $line : $out[$part->id] = [false, null, 'Not found'];
+        }
+        while ($open && ($left = 5 - (hrtime(true) - $start) / 1e9) > 0) {
+            [$read, $write, $wrong] = [[], $open, []];
+            if (! @stream_select($read, $write, $wrong, 0, (int) min(200000, $left * 1e6))) {
+                continue;
+            }
+            foreach ($write as $id => $line) {
+                $works = stream_socket_get_name($line, true) !== false;
+                $out[$id] = [$works, $works ? (int) round((hrtime(true) - $start) / 1e6) : null, $works ? null : 'Refused'];
+                fclose($line);
+                unset($open[$id]);
+            }
+        }
+        foreach ($open as $id => $line) {
+            fclose($line);
+            $out[$id] = [false, null, 'No answer'];
+        }
+
+        return $out;
+    }
+
+    public static function note(Part $part, bool $works, ?int $ms, ?string $why): void
+    {
+        // Once is a hiccup, twice is a fact.
+        $fails = $works ? 0 : $part->fails + 1;
+        $state = $works ? ($part->slow_ms && $ms > $part->slow_ms ? 'slow' : 'up') : ($fails >= 2 ? 'down' : $part->state);
+        $part->update(['fails' => $fails, 'state' => $state, 'ms' => $works ? $ms : null, 'said' => $why, 'checked_at' => now()]);
+        // What was announced is no failure.
+        if (Event::open()->where('kind', 'work')->whereHas('parts', fn ($query) => $query->whereKey($part->id))->exists()) {
+            return;
+        }
+        $day = Day::createOrFirst(['part_id' => $part->id, 'day' => now()->toDateString()]);
+        Day::whereKey($day->id)->update(['checks' => DB::raw('checks + 1')] + ($works ? ['up' => DB::raw('up + 1'), 'ms' => DB::raw('ms + '.(int) $ms)] : []));
+
+        $open = Event::open()->where(['kind' => 'problem', 'is_auto' => true])->whereHas('parts', fn ($query) => $query->whereKey($part->id));
+        if ($state === 'down' && $fails >= 2) {
+            // Somebody of the team wrote about it already: that is better than ours.
+            if (! Event::open()->where('kind', 'problem')->whereHas('parts', fn ($query) => $query->whereKey($part->id))->exists()) {
+                Event::create(['kind' => 'problem', 'is_auto' => true, 'starts_at' => now()->subMinute()])->parts()->attach($part);
+            }
+        } elseif ($works) {
+            // One that the team took over by writing is theirs to close.
+            $open->whereDoesntHave('updates')->get()->each(fn (Event $one) => $one->update(['state' => 'solved', 'ends_at' => now()]));
+        }
+    }
+
+    public static function tidy(): void
+    {
+        Day::where('day', '<', now()->subDays(400)->toDateString())->delete();
+    }
+}
