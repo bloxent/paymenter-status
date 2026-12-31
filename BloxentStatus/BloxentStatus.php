@@ -27,7 +27,7 @@ use function Livewire\on;
 #[ExtensionMeta(
     name: 'Status',
     description: 'A page that says what works: looks by itself every minute, planned work, news for those it concerns, and a closed sign for your shop.',
-    version: '1.0.0',
+    version: '1.0.1',
     author: 'Bloxent by Zrzur',
     url: 'https://github.com/bloxent/paymenter-status',
     icon: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiBmaWxsPSJub25lIj48cmVjdCB4PSI4IiB5PSIxOCIgd2lkdGg9IjExMiIgaGVpZ2h0PSI5MiIgcng9IjIwIiBmaWxsPSIjNTc1MTk5Ii8+PHBhdGggZD0iTTIyIDY2SDQwTDUxIDQwTDcwIDkwTDgxIDY2SDEwNiIgc3Ryb2tlPSIjRjJBQjYyIiBzdHJva2Utd2lkdGg9IjEwIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGZpbGw9Im5vbmUiLz48L3N2Zz4=',
