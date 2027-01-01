@@ -79,6 +79,28 @@ class Status
         })->all();
     }
 
+    /**
+     * How fast a part answered. The last hours one by one, the last months day by day.
+     *
+     * @return array{points: list<array{0: int, 1: ?float}>, usual: ?int, top: ?int}
+     */
+    public static function speed(Part $part, int $days): array
+    {
+        $long = $days > 31;
+        $from = $long ? now()->subDays($days - 1)->startOfDay() : now()->subDays($days)->startOfHour()->addHour();
+        $rows = $long ? $part->days()->where('day', '>=', $from->toDateString())->get() : $part->hours()->where('hour', '>=', $from)->get();
+        $by = $rows->keyBy(fn ($one): int => Carbon::parse($long ? $one->day : $one->hour)->getTimestamp());
+        $points = [];
+        for ($at = $from->copy(); $at->lte(now()); $long ? $at->addDay() : $at->addHour()) {
+            $one = $by[$at->getTimestamp()] ?? null;
+            // A time without an answer is a gap, not a zero.
+            $points[] = [$at->getTimestamp(), $one?->up ? round($one->ms / $one->up, 1) : null];
+        }
+        $up = $rows->sum('up');
+
+        return ['points' => $points, 'usual' => $up ? (int) round($rows->sum('ms') / $up) : null, 'top' => $long ? null : ($rows->max('top') ?: null)];
+    }
+
     /** Two problems at the same time are not twice as long. */
     private static function minutes(Collection $events, Carbon $start, Carbon $end): float
     {

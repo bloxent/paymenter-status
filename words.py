@@ -37,6 +37,17 @@ W = {
 'no_orders': ('We take no orders right now. Please come back a little later.', 'لا نستقبل طلبات الآن. عد بعد قليل من فضلك.', 'Gerade nehmen wir keine Bestellungen an. Bitte komm etwas später wieder.', 'Ahora no aceptamos pedidos. Vuelve un poco más tarde, por favor.', 'Nous ne prenons pas de commandes pour l’instant. Reviens un peu plus tard.', 'Сейчас мы не принимаем заказы. Загляните немного позже.', '我们目前不接受订单，请稍后再来。'),
 'until': ('Until :time', 'حتى :time', 'Bis :time', 'Hasta :time', 'Jusqu’à :time', 'До :time', '至 :time'),
 'bills': ('Your bills', 'فواتيرك', 'Deine Rechnungen', 'Tus facturas', 'Tes factures', 'Ваши счета', '您的账单'),
+'back': ('All parts', 'كل الأجزاء', 'Alle Teile', 'Todas las partes', 'Toutes les parties', 'Все части', '所有项目'),
+'speed': ('How fast it answers', 'سرعة الاستجابة', 'Wie schnell es antwortet', 'Rapidez de respuesta', 'Vitesse de réponse', 'Скорость ответа', '响应速度'),
+'span_day': ('Last 24 hours', 'آخر 24 ساعة', 'Letzte 24 Stunden', 'Últimas 24 horas', 'Dernières 24 heures', 'Последние 24 часа', '最近 24 小时'),
+'span_week': ('Last 7 days', 'آخر 7 أيام', 'Letzte 7 Tage', 'Últimos 7 días', '7 derniers jours', 'Последние 7 дней', '最近 7 天'),
+'span_all': ('Last 90 days', 'آخر 90 يوماً', 'Letzte 90 Tage', 'Últimos 90 días', '90 derniers jours', 'Последние 90 дней', '最近 90 天'),
+'usual': ('Usually :ms ms', 'عادةً :ms ms', 'Meistens :ms ms', 'Normalmente :ms ms', 'D’habitude :ms ms', 'Обычно :ms ms', '通常 :ms ms'),
+'top': ('slowest :ms ms', 'الأبطأ :ms ms', 'am langsamsten :ms ms', 'lo más lento :ms ms', 'au plus lent :ms ms', 'самый медленный :ms ms', '最慢 :ms ms'),
+'last': ('Last answer', 'آخر استجابة', 'Letzte Antwort', 'Última respuesta', 'Dernière réponse', 'Последний ответ', '最近一次响应'),
+'signal': ('Last signal', 'آخر إشارة', 'Letztes Signal', 'Última señal', 'Dernier signal', 'Последний сигнал', '最近一次信号'),
+'valid': ('Certificate valid until', 'الشهادة صالحة حتى', 'Zertifikat gültig bis', 'Certificado válido hasta', 'Certificat valable jusqu’au', 'Сертификат действует до', '证书有效期至'),
+'looked': ('Last look', 'آخر فحص', 'Zuletzt geprüft', 'Última revisión', 'Dernière vérification', 'Последняя проверка', '最近检查'),
 'sign_in': ('Sign in', 'تسجيل الدخول', 'Anmelden', 'Iniciar sesión', 'Se connecter', 'Войти', '登录'),
 }
 here = os.path.dirname(os.path.abspath(__file__)) + '/BloxentStatus/lang/'
